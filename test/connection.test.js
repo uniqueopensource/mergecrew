@@ -2,6 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const http=require('node:http');
+const {createHmac}=require('node:crypto');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
@@ -56,6 +57,31 @@ test('connection checks, key rotation and usage survive restarts without persist
   first.board.add({task:'Resume with the original key',targetFile:'b.js'});
   const restarted=runner();restarted.board.pump();
   assert.equal(restarted.board.snapshot().agents.at(-1).status,'waiting for original provider');
+  // Re-create the format from the previous release, then reconnect to migrate it.
+  const legacyMac=value=>createHmac('sha256',restarted.board.data.usageSalt).update(JSON.stringify(value)).digest('hex');
+  const legacyCredential=legacyMac(['chat',new URL(url).origin,key]);
+  const legacyProfile=legacyMac([legacyCredential,url,form.model]);
+  const state=restarted.board.data;
+  const currentCredential=Object.keys(state.usage)[0];
+  assert.match(currentCredential,/^v2:/);
+  state.usage[legacyCredential]=state.usage[currentCredential];
+  delete state.usage[currentCredential];
+  state.agents.at(-1).profileId=legacyProfile;
+  restarted.board.save();
+
+  const upgrade=runner();
+  upgrade.board.pump=()=>{};
+  await assert.rejects(upgrade.connection.check(upgrade.board,{...form,apiKey:other},true),/queued/);
+  assert.equal(upgrade.board.data.agents.at(-1).profileId,legacyProfile);
+  await upgrade.connection.check(upgrade.board,form,true);
+  assert.deepEqual(upgrade.board.snapshot().usage,usage);
+  assert.equal(upgrade.board.data.agents.at(-1).profileId,upgrade.board.profileId);
+  assert.ok(!Object.hasOwn(upgrade.board.data.usage,legacyCredential));
+  await upgrade.connection.check(upgrade.board,form,true);
+  assert.deepEqual(upgrade.board.snapshot().usage,usage);
+  const persisted=fs.readFileSync(file,'utf8');
+  assert.ok(!persisted.includes(legacyCredential));
+  assert.ok(!persisted.includes(legacyProfile));
   for(const data of [fs.readFileSync(file,'utf8'),JSON.stringify(back)])for(const secret of [key,other])assert.ok(!data.includes(secret));
 });
 
