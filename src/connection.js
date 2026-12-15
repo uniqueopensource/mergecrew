@@ -1,6 +1,6 @@
 'use strict';
 const {execFile} = require('node:child_process');
-const {createHash, createHmac, randomUUID} = require('node:crypto');
+const {createHash, createHmac, randomUUID, scryptSync} = require('node:crypto');
 const {promisify} = require('node:util');
 const {codexProvider, chatProvider, chatRequest, endpointUrl} = require('./provider');
 const exec = promisify(execFile);
@@ -64,14 +64,43 @@ async function checkProfile(profile, command) {
 function createConnection({repository,workspaceRoot,command='codex',initial}) {
   let selected=initial, verified=false, checking=false;
   const instance=randomUUID();
+  const scope = p => [p.mode, p.endpoint ? new URL(p.endpoint).origin : ''];
+  const mac = (salt, value) => createHmac('sha256',salt).update(JSON.stringify(value)).digest('hex');
   function ids(p, salt) {
-    const hmac = value => createHmac('sha256',salt).update(JSON.stringify(value)).digest('hex');
-    const credential = hmac([p.mode, p.endpoint ? new URL(p.endpoint).origin : '', p.key || '']);
-    return {credential, profile:hmac([credential,p.endpoint||'',p.model||''])};
+    // Account for provider keys that are user-chosen rather than random.
+    const credential = p.key
+      ? 'v2:' + scryptSync(p.key, JSON.stringify([salt, ...scope(p)]), 32, {
+        N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024
+      }).toString('hex')
+      : mac(salt,[...scope(p),'']);
+    return {credential, profile:mac(salt,[credential,p.endpoint||'',p.model||''])};
   }
-  function apply(board,p) {
+  function previousIds(board, p) {
+    if (!p.key) return null;
+    const usage=board.data.usage || {};
+    const queued=board.data.agents.filter(a=>a.phase==='queued' && a.profileId);
+    if (!Object.keys(usage).some(id=>/^[0-9a-f]{64}$/.test(id)) && !queued.length) return null;
+    // Read compatibility only: look up old counters and queued jobs without saving a legacy identifier.
+    const salt=board.data.usageSalt;
+    const credential=mac(salt,[...scope(p),p.key]);
+    const profile=mac(salt,[credential,p.endpoint||'',p.model||'']);
+    return Object.hasOwn(usage,credential) || queued.some(a=>a.profileId===profile) ? {credential,profile} : null;
+  }
+  function migrate(board, previous, current) {
+    if (!previous) return;
+    const usage=board.data.usage;
+    if (usage && Object.hasOwn(usage,previous.credential)) {
+      const from=usage[previous.credential];
+      const to=usage[current.credential] ||= {turns:0,reported:0,input:0,output:0};
+      for (const k of ['turns','reported','input','output']) to[k] += from[k] || 0;
+      delete usage[previous.credential];
+    }
+    for (const agent of board.data.agents) {
+      if (agent.phase==='queued' && agent.profileId===previous.profile) agent.profileId=current.profile;
+    }
+  }
+  function apply(board,p,{credential,profile}=ids(p,board.data.usageSalt)) {
     const chat=p.mode==='chat';
-    const {credential,profile}=ids(p,board.data.usageSalt);
     board.provider=chat ? chatProvider({repository,workspaceRoot,endpoint:p.endpoint,model:p.model,apiKey:p.key})
       : codexProvider({repository,workspaceRoot,command,model:p.model,apiKey:p.key});
     board.providerLabel=chat?p.model:p.mode==='codex-key'?'Codex · API key':'Codex CLI';
@@ -90,9 +119,11 @@ function createConnection({repository,workspaceRoot,command='codex',initial}) {
       if (checking) throw Error('Another connection check is running. Try again shortly.');
       if (!canConfigure && form.mode!=='existing') throw Error('Configure provider credentials on the runner host.');
       const next=form.mode==='existing'?selected:profileFromForm(form);
-      const {profile}=ids(next,board.data.usageSalt);
+      const current=ids(next,board.data.usageSalt);
+      const {profile}=current;
+      const previous=previousIds(board,next);
       function checkJobs() {
-        if (board.profileId!==profile && (board.controllers.size || board.data.agents.some(a=>a.phase==='queued' && (a.profileId||board.profileId)!==profile)))
+        if (board.profileId!==profile && (board.controllers.size || board.data.agents.some(a=>a.phase==='queued' && (a.profileId||board.profileId)!==profile && (!previous || a.profileId!==previous.profile))))
           throw Error('Finish or cancel the queued and running agents before switching providers.');
       }
       checking=true;
@@ -101,7 +132,8 @@ function createConnection({repository,workspaceRoot,command='codex',initial}) {
         if (profile===board.profileId) verified=false;
         await checkProfile(next,command);
         checkJobs();
-        apply(board,next);
+        migrate(board,previous,current);
+        apply(board,next,current);
         verified=true;
         board.save();
         board.pump();
