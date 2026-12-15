@@ -22,6 +22,8 @@
 
 **Agent usage** shows provider turns and reported input/output tokens for this project and connection. Checks are excluded. Providers that omit token counts are marked accordingly. Account-wide balances and billing are available from your provider.
 
+**Upgrading from a board with old provider fingerprints:** Connections already using the scrypt-based fingerprint keep their queues and usage totals. The runner no longer calculates the older fast fingerprint. If a task still waits for its original provider after you reconnect and verify the original key, copy its task details, cancel the queued row, reconnect, and submit a new task. The old board records stay on disk, but usage tied to an unmigrated fingerprint is not added to a new connection. Keep the board state file private.
+
 Open **Settings → Connection setup** to switch providers or forget a saved key. Browser-entered keys stay in runner memory until you switch providers or stop the process.
 
 [Watch the setup walkthrough and a completed agent task (MP4)](https://github.com/uniqueopensource/mergecrew/raw/refs/heads/main/docs/media/mergecrew-setup.mp4)

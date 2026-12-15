@@ -75,30 +75,6 @@ function createConnection({repository,workspaceRoot,command='codex',initial}) {
       : mac(salt,[...scope(p),'']);
     return {credential, profile:mac(salt,[credential,p.endpoint||'',p.model||''])};
   }
-  function previousIds(board, p) {
-    if (!p.key) return null;
-    const usage=board.data.usage || {};
-    const queued=board.data.agents.filter(a=>a.phase==='queued' && a.profileId);
-    if (!Object.keys(usage).some(id=>/^[0-9a-f]{64}$/.test(id)) && !queued.length) return null;
-    // Read compatibility only: look up old counters and queued jobs without saving a legacy identifier.
-    const salt=board.data.usageSalt;
-    const credential=mac(salt,[...scope(p),p.key]);
-    const profile=mac(salt,[credential,p.endpoint||'',p.model||'']);
-    return Object.hasOwn(usage,credential) || queued.some(a=>a.profileId===profile) ? {credential,profile} : null;
-  }
-  function migrate(board, previous, current) {
-    if (!previous) return;
-    const usage=board.data.usage;
-    if (usage && Object.hasOwn(usage,previous.credential)) {
-      const from=usage[previous.credential];
-      const to=usage[current.credential] ||= {turns:0,reported:0,input:0,output:0};
-      for (const k of ['turns','reported','input','output']) to[k] += from[k] || 0;
-      delete usage[previous.credential];
-    }
-    for (const agent of board.data.agents) {
-      if (agent.phase==='queued' && agent.profileId===previous.profile) agent.profileId=current.profile;
-    }
-  }
   function apply(board,p,{credential,profile}=ids(p,board.data.usageSalt)) {
     const chat=p.mode==='chat';
     board.provider=chat ? chatProvider({repository,workspaceRoot,endpoint:p.endpoint,model:p.model,apiKey:p.key})
@@ -121,9 +97,8 @@ function createConnection({repository,workspaceRoot,command='codex',initial}) {
       const next=form.mode==='existing'?selected:profileFromForm(form);
       const current=ids(next,board.data.usageSalt);
       const {profile}=current;
-      const previous=previousIds(board,next);
       function checkJobs() {
-        if (board.profileId!==profile && (board.controllers.size || board.data.agents.some(a=>a.phase==='queued' && (a.profileId||board.profileId)!==profile && (!previous || a.profileId!==previous.profile))))
+        if (board.profileId!==profile && (board.controllers.size || board.data.agents.some(a=>a.phase==='queued' && (a.profileId||board.profileId)!==profile)))
           throw Error('Finish or cancel the queued and running agents before switching providers.');
       }
       checking=true;
@@ -132,7 +107,6 @@ function createConnection({repository,workspaceRoot,command='codex',initial}) {
         if (profile===board.profileId) verified=false;
         await checkProfile(next,command);
         checkJobs();
-        migrate(board,previous,current);
         apply(board,next,current);
         verified=true;
         board.save();
