@@ -1,0 +1,6 @@
+# Use the same line endings on Windows, macOS and Linux.
+* text=auto eol=lf
+
+# Windows command files need Windows line endings.
+*.cmd text eol=crlf
+*.bat text eol=crlf
