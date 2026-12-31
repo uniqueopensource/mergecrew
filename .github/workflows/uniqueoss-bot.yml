@@ -1,0 +1,50 @@
+name: UniqueOSS bot
+# The code and setup guide are in https://github.com/uniqueopensource/.github/tree/main/bot
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["MergeCrew tests"]
+    types: [completed]
+  schedule:
+    - cron: '18 * * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options: [post-issues, release-notes, check-now]
+      title:
+        description: Issue title. Leave empty to use .github/planned-issues.json
+        required: false
+      body:
+        description: Issue text
+        required: false
+      count:
+        description: How many planned issues to post, 5 at most
+        default: '1'
+      version:
+        description: Version for the release notes, such as v0.2.0
+        required: false
+permissions: {}
+jobs:
+  bot:
+    if: github.event.sender.type != 'Bot' && inputs.task != 'release-notes' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+    permissions:
+      contents: read
+      actions: read
+    uses: uniqueopensource/.github/.github/workflows/bot.yml@main
+    secrets:
+      BOT_PRIVATE_KEY: ${{ secrets.BOT_PRIVATE_KEY }}
+  release-notes:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'release-notes'
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: uniqueopensource/.github/.github/workflows/bot-release-notes.yml@main
+    with:
+      version: ${{ inputs.version }}
