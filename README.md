@@ -142,3 +142,10 @@ Three real agents used **Qwen2.5-Coder-0.5B-Instruct** through a local llama.cpp
 ![100 agents queued with four running in the live board](docs/media/live-100-queue.png)
 
 ![All 100 live-agent tasks complete](docs/media/live-100-finished.png)
+
+<!-- CONTRIBUTORS:START -->
+<h2>Contributors <a href="https://github.com/uniqueopensource/mergecrew/graphs/contributors"><img src="https://raw.githubusercontent.com/uniqueopensource/mergecrew/main/.github/contributors/count.svg" alt="1" height="20" align="top"/></a></h2>
+<p>
+  <a href="https://github.com/KPhanindraReddy" title="KPhanindraReddy"><img src="https://raw.githubusercontent.com/uniqueopensource/mergecrew/main/.github/contributors/kphanindrareddy.svg" width="40" height="40" alt="KPhanindraReddy"/></a>
+</p>
+<!-- CONTRIBUTORS:END -->
