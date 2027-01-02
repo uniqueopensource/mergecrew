@@ -1,8 +1,25 @@
-# MergeCrew
+<div align="center">
 
-<img src="assets/mergecrew.png" alt="MergeCrew monochrome logo: three agents converging into a checked result" width="104">
+<h1><img src="assets/mergecrew.png" width="34" alt=""> MergeCrew</h1>
 
-**A UniqueOSS workspace for live coding agents.** Queue tasks, follow each agent's progress, and review its proposed changes from VS Code or the browser. The browser dashboard and the extension use the same runner and agent board.
+**A UniqueOSS workspace for live coding agents.**
+
+Queue tasks, follow each agent and review its changes from VS Code or the browser.
+
+[Website](https://uniqueoss.com) · [Releases](https://github.com/uniqueopensource/mergecrew/releases) · [Issues](https://github.com/uniqueopensource/mergecrew/issues)
+
+[![Tests](https://github.com/uniqueopensource/mergecrew/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/uniqueopensource/mergecrew/actions/workflows/test.yml)
+[![GitHub stars](https://img.shields.io/github/stars/uniqueopensource/mergecrew?logo=github&label=stars&color=F5B301)](https://github.com/uniqueopensource/mergecrew/stargazers)
+
+</div>
+
+**VS Code, on Windows, macOS and Linux**
+
+```sh
+code --install-extension uniqueoss.mergecrew
+```
+
+Queue tasks, follow each agent's progress, and review its proposed changes from VS Code or the browser. The browser dashboard and the extension use the same runner and agent board.
 
 ![MergeCrew workspace running inside the VS Code editor with three completed agents and the task composer](docs/media/v040-workspace-live-results.png)
 
