@@ -161,8 +161,9 @@ Three real agents used **Qwen2.5-Coder-0.5B-Instruct** through a local llama.cpp
 ![All 100 live-agent tasks complete](docs/media/live-100-finished.png)
 
 <!-- CONTRIBUTORS:START -->
-<h2>Contributors <a href="https://github.com/uniqueopensource/mergecrew/graphs/contributors"><img src="https://raw.githubusercontent.com/uniqueopensource/mergecrew/main/.github/contributors/count.svg" alt="1" height="20" align="top"/></a></h2>
+<h2>Contributors <a href="https://github.com/uniqueopensource/mergecrew/graphs/contributors"><img src="https://raw.githubusercontent.com/uniqueopensource/mergecrew/main/.github/contributors/count.svg" alt="2" height="20" align="top"/></a></h2>
 <p>
   <a href="https://github.com/KPhanindraReddy" title="KPhanindraReddy"><img src="https://raw.githubusercontent.com/uniqueopensource/mergecrew/main/.github/contributors/kphanindrareddy.svg" width="40" height="40" alt="KPhanindraReddy"/></a>
+  <a href="https://github.com/claude" title="claude"><img src="https://raw.githubusercontent.com/uniqueopensource/mergecrew/main/.github/contributors/claude.svg" width="40" height="40" alt="claude"/></a>
 </p>
 <!-- CONTRIBUTORS:END -->
