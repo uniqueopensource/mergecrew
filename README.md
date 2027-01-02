@@ -9,7 +9,6 @@ Queue tasks, follow each agent and review its changes from VS Code or the browse
 [Website](https://uniqueoss.com) · [Releases](https://github.com/uniqueopensource/mergecrew/releases) · [Issues](https://github.com/uniqueopensource/mergecrew/issues)
 
 [![Tests](https://github.com/uniqueopensource/mergecrew/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/uniqueopensource/mergecrew/actions/workflows/test.yml)
-[![GitHub stars](https://img.shields.io/github/stars/uniqueopensource/mergecrew?logo=github&label=stars&color=F5B301)](https://github.com/uniqueopensource/mergecrew/stargazers)
 
 </div>
 
